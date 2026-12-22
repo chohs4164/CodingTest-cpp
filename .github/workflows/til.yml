@@ -20,7 +20,7 @@ jobs:
         with:
           repository: EmpireOfAndroid/woowa_empire_TIL
           ref: main
-          token: ${{ secrets.TIL_TOKEN }}
+          token: ${{ secrets.TOKEN }}
           path: til
       - env:
           BEFORE: ${{ github.event.before }}
