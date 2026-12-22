@@ -1,0 +1,44 @@
+name: TIL에 풀이 기록
+
+on:
+  push:
+    branches: [master]
+    paths: ["**/README.md"]
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: EmpireOfAndroid/woowa_empire_TIL
+          ref: main
+          token: ${{ secrets.TIL_TOKEN }}
+          path: til
+      - env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          LOGIN: ${{ github.repository_owner }}
+          LOGIN_ID: ${{ github.repository_owner_id }}
+        run: |
+          git -C til config user.name "$LOGIN"
+          git -C til config user.email "$LOGIN_ID+$LOGIN@users.noreply.github.com"
+          # 순위 갱신이나 다른 기록과 겹치면 최신 상태에서 다시 만든다.
+          for attempt in 1 2 3 4 5; do
+            git -C til fetch origin main
+            git -C til reset --hard origin/main
+            python3 scripts/til.py "$BEFORE" "$AFTER" "til/$LOGIN"
+            git -C til add -A
+            git -C til diff --cached --quiet && exit 0
+            git -C til commit -m "docs: 코딩 테스트 기록 추가" --date="$(git log -1 --format=%aI "$AFTER")"
+            git -C til push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
