@@ -1,3 +1,4 @@
+// TIL: 위치를 정점, 세 가지 이동(-1, +1, *2)을 간선으로 보면 BFS로 최단 시간을 구할 수 있다
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
