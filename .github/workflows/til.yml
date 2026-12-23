@@ -3,7 +3,6 @@ name: TIL에 풀이 기록
 on:
   push:
     branches: [master]
-    paths: ["**/README.md"]
 
 permissions:
   contents: read
