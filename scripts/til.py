@@ -16,24 +16,33 @@ def find(pattern, text):
     return match.groups() if match else None
 
 
-def make_entry(readme, language, learned):
-    """(날짜, 문제 링크, TIL 항목)"""
+def parse_readme(readme):
+    """(날짜, 문제 링크, 제목, 난이도, 분류)"""
     title = find(r"^# \[(.+?)\] (.+) - \d+\s*$", readme)
     link = find(r"^\[문제 링크\]\((.+?)\)", readme)
     day = find(r"^### 제출 일자\s+(\d+)년 (\d+)월 (\d+)일", readme)
     if not (title and link and day):
         raise ValueError("백준허브 README 형식이 바뀌어 제목, 링크, 제출 일자를 찾지 못했습니다")
     category = find(r"^### (?:분류|구분)\s+(.+)$", readme)
-    details = [f"[문제 링크]({link[0]})", language]
+    year, month, date = map(int, day)
+    return (
+        f"{year}-{month:02}-{date:02}", link[0], title[1], title[0],
+        category[0].split(">")[-1].strip() if category else "",
+    )
+
+
+def make_entry(readme, language, learned):
+    """(날짜, 문제 링크, TIL 항목)"""
+    day, link, title, level, category = parse_readme(readme)
+    details = [f"[문제 링크]({link})", language]
     if category:
-        details.append(category[0].split(">")[-1].strip())
+        details.append(category)
     entry = (
-        f"## 🧩 {title[1]} ({title[0]})\n\n"
+        f"## 🧩 {title} ({level})\n\n"
         f"- **한 일**: {', '.join(details)}\n"
         f"- **배운 것**: {learned}\n"
     )
-    year, month, date = map(int, day)
-    return f"{year}-{month:02}-{date:02}", link[0], entry
+    return day, link, entry
 
 
 def add_entry(folder, day, link, entry):
@@ -45,7 +54,8 @@ def add_entry(folder, day, link, entry):
     path.write_text(f"{text.rstrip()}\n\n{entry}", encoding="utf-8")
 
 
-def main(before, after, folder):
+def solutions(before, after):
+    """이번 푸시에 바뀐 풀이마다 (경로, README, 언어, 배운 것)"""
     changed = subprocess.run(
         ["git", "diff", "--name-only", "--diff-filter=AM", "-z", before, after],
         check=True, capture_output=True, encoding="utf-8",
@@ -56,9 +66,14 @@ def main(before, after, folder):
         if source.parts[0] not in ("백준", "프로그래머스") or source.suffix == ".md" or not readme.exists():
             continue
         learned = " / ".join(filter(None, TIL_LINE.findall(source.read_text(encoding="utf-8"))))
+        language = LANGUAGES.get(source.suffix, source.suffix.lstrip("."))
+        yield source, readme.read_text(encoding="utf-8"), language, learned
+
+
+def main(before, after, folder):
+    for _, readme, language, learned in solutions(before, after):
         if learned:
-            language = LANGUAGES.get(source.suffix, source.suffix.lstrip("."))
-            add_entry(folder, *make_entry(readme.read_text(encoding="utf-8"), language, learned))
+            add_entry(folder, *make_entry(readme, language, learned))
 
 
 if __name__ == "__main__":
