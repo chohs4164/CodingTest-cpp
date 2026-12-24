@@ -41,3 +41,21 @@ jobs:
             sleep 5
           done
           exit 1
+
+  notion:
+    runs-on: ubuntu-latest
+    env:
+      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Secret을 등록하기 전에는 건너뛴다.
+      - if: env.NOTION_TOKEN != ''
+        env:
+          NOTION_DATABASE_ID: 440bbc26df6080f592aec99dac8d2521
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          BLOB_URL: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}
+        run: python3 scripts/notion.py "$BEFORE" "$AFTER" "$BLOB_URL"
