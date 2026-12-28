@@ -1,4 +1,4 @@
-"""이번 푸시에 올라온 풀이 중 'TIL:' 주석이 있는 것만 TIL 파일에 추가한다.
+"""이번 푸시에 올라온 풀이를 TIL 파일에 추가한다. 'TIL:' 주석은 '배운 것'에 적는다.
 
 사용법: python3 scripts/til.py <이전 커밋> <현재 커밋> <TIL 폴더>
 """
@@ -40,15 +40,18 @@ def make_entry(readme, language, learned):
     entry = (
         f"## 🧩 {title} ({level})\n\n"
         f"- **한 일**: {', '.join(details)}\n"
-        f"- **배운 것**: {learned}\n"
+        f"- **배운 것**: {learned}".rstrip() + "\n"
+        "- **막힌 점, 다음에 할 것**:\n"
     )
     return day, link, entry
 
 
-def add_entry(folder, day, link, entry):
+def add_entry(folder, day, link, entry, learned):
     path = folder / f"{day}.md"
     text = path.read_text(encoding="utf-8") if path.exists() else f"# {day}\n"
-    if f"]({link})" in text:  # 다시 실행해도 같은 문제를 두 번 적지 않는다.
+    if f"]({link})" in text:  # 같은 문제를 두 번 적지 않고, 비어 있는 '배운 것'만 채운다.
+        empty = rf"(\]\({re.escape(link)}\).*\n- \*\*배운 것\*\*:)[ \t]*$"
+        path.write_text(re.sub(empty, lambda m: f"{m[1]} {learned}".rstrip(), text, flags=re.MULTILINE), encoding="utf-8")
         return
     folder.mkdir(parents=True, exist_ok=True)
     path.write_text(f"{text.rstrip()}\n\n{entry}", encoding="utf-8")
@@ -72,8 +75,7 @@ def solutions(before, after):
 
 def main(before, after, folder):
     for _, readme, language, learned in solutions(before, after):
-        if learned:
-            add_entry(folder, *make_entry(readme, language, learned))
+        add_entry(folder, *make_entry(readme, language, learned), learned)
 
 
 if __name__ == "__main__":
